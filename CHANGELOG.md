@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.5.9 - 2026-12-08
+
+- Updated the locked cross-spawn and ws dependencies.
+
 ## v0.5.6 - 2026-10-07
 
 Public packaging and documentation consistency release.
