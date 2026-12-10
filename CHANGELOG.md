@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.5.10 - 2026-12-10
+
+- Added content-free functional health telemetry, independent of transport and acquisition liveness.
+- Distinguishes backlog, progress, import errors, subscription coverage and stale telemetry without treating quiet sources or known historical limitations as failures.
+
 ## v0.5.9 - 2026-12-08
 
 - Updated the locked cross-spawn and ws dependencies.

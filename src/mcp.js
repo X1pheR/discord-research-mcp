@@ -51,7 +51,7 @@ function toolResult(response, fallbackError) {
 }
 
 function buildServer({ controlSocketPath, archiveSocketPath }) {
-  const server = new McpServer({ name: 'discord-research-mcp', version: '0.5.9' });
+  const server = new McpServer({ name: 'discord-research-mcp', version: '0.5.10' });
 
   server.registerTool('read_channel', {
     description: 'Read one explicit account-visible Discord channel through the authorized local Discord RPC session. Returns one bounded current client snapshot; never persists, subscribes, downloads attachment binaries, or claims full history.',
@@ -136,6 +136,11 @@ async function runMcpServer({ controlSocketPath, archiveSocketPath, host, port, 
     const {healthyFiles}=require('./health');
     const ok=healthyFiles(process.env.DISCORD_HEALTH_FILE,process.env.DISCORD_IMPORT_HEALTH_FILE);
     res.status(ok?200:503).json({status:ok?'ok':'degraded'});
+  });
+  app.get('/functional-healthz', (_req, res) => {
+    const {functionalHealthFiles}=require('./health');
+    const result=functionalHealthFiles(process.env.DISCORD_HEALTH_FILE,process.env.DISCORD_IMPORT_HEALTH_FILE);
+    res.status(result.severity==='unknown'?503:200).json(result);
   });
   app.post('/mcp', async (req, res) => {
     const server = buildServer({ controlSocketPath, archiveSocketPath });

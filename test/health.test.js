@@ -28,3 +28,27 @@ test('acquisition monitor fails closed on missing or stale state files',()=>{
   assert.equal(H.healthyFiles(collectorFile,archiveFile,now+360000),false);
  } finally {fs.rmSync(dir,{recursive:true,force:true});}
 });
+test('functional health separates queue severity, subscription coverage and silent channels',()=>{
+ const now=Date.now(), updated_at=new Date(now).toISOString();
+ const pair={guild_id:'700',channel_id:'800'};
+ const collector={updated_at,status:'subscribed',selected:[pair],active:[pair],gap:true,coverage:'partial_selected_sources',last_observation:null,source_coverage:[{...pair,channel_type:15,coverage:'unsupported_forum_children',complete:false}]};
+ const importer={updated_at,status:'ready',functional_severity:'ok',pending_files:0,oldest_pending_seconds:null,warning_reasons:[],critical_reasons:[],acknowledged_observations_total:10,last_import:null};
+ let result=H.functionalHealth(collector,importer,now);
+ assert.equal(result.severity,'ok');
+ assert.equal(result.subscriptions.expected,1);
+ assert.equal(result.subscriptions.active,1);
+ assert.equal(result.coverage.unsupported_forums,1);
+ assert.equal(result.queue.pending_files,0);
+ assert.equal(H.functionalHealth(collector,{...importer,functional_severity:'warning',pending_files:1,oldest_pending_seconds:650,warning_reasons:['oldest_pending']},now).severity,'warning');
+ assert.equal(H.functionalHealth(collector,{...importer,functional_severity:'critical',pending_files:1,oldest_pending_seconds:1900,critical_reasons:['oldest_pending']},now).severity,'critical');
+ assert.equal(H.functionalHealth({...collector,active:[]},importer,now).severity,'critical');
+ assert.equal(H.functionalHealth({...collector,selected:[pair,{guild_id:'700',channel_id:'801'}]},importer,now).severity,'warning');
+});
+test('functional health cannot report green with missing or stale telemetry',()=>{
+ const now=Date.now(),updated_at=new Date(now).toISOString();
+ const pair={guild_id:'700',channel_id:'800'};
+ const collector={updated_at,status:'subscribed',selected:[pair],active:[pair]};
+ assert.equal(H.functionalHealth(collector,{updated_at,status:'ready'},now).severity,'unknown');
+ assert.equal(H.functionalHealth(null,null,now).severity,'unknown');
+ assert.equal(H.functionalHealth(collector,{updated_at,status:'ready',functional_severity:'ok',pending_files:0,oldest_pending_seconds:null},now+120000).severity,'unknown');
+});
