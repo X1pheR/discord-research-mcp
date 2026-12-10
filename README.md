@@ -29,7 +29,7 @@ It deliberately does **not** own a msgvault writer, archive database, reverse pr
 
 | Component | Tested baseline |
 | --- | --- |
-| Discord Research MCP release | `v0.5.9` |
+| Discord Research MCP release | `v0.5.10` |
 | Container platform | Docker Engine + Docker Compose v2 on Linux |
 | Published image | `linux/amd64` |
 | Runtime | Node.js 22 |
@@ -95,7 +95,7 @@ Archive presence never upgrades evidence to “complete history”. An archive m
 Versioned images are published to GitHub Container Registry:
 
 ```text
-ghcr.io/x1pher/discord-research-mcp:v0.5.9
+ghcr.io/x1pher/discord-research-mcp:v0.5.10
 ```
 
 The Git tag, package version, MCP server version and image tag use the same release version.
@@ -199,6 +199,8 @@ Docker invocation, importer scheduling, acknowledgement cleanup, host storage pa
 
 The internal `/acquisition-healthz` endpoint reports only `ok` (HTTP 200) or `degraded` (HTTP 503), based on collector and importer status files. It is intended for an existing synthetic monitor to alert when acquisition stalls, independently from `/healthz`, which continues to report MCP transport availability. No message content or tokens are returned.
 
+The internal `/functional-healthz` endpoint exposes aggregate subscription counts, queue depth/oldest age, import progress and last acknowledgement, source observation timestamps and historical coverage limitations. It returns HTTP 200 with a semantic severity of `ok`, `warning` or `critical`; missing or stale telemetry returns HTTP 503 with severity `unknown`. Existing liveness semantics are unchanged. The importer must supply the functional telemetry fields; otherwise the functional endpoint is intentionally unknown.
+
 ## Security model
 
 The main guarantees are:
@@ -242,9 +244,9 @@ User-visible changes are summarized in [`CHANGELOG.md`](CHANGELOG.md).
 A release is accepted only when the package version, MCP server version, Git tag and GHCR tag agree and the repository verification gate passes.
 
 ```text
-package:   0.5.9
-Git tag:   v0.5.9
-image:     ghcr.io/x1pher/discord-research-mcp:v0.5.9
+package:   0.5.10
+Git tag:   v0.5.10
+image:     ghcr.io/x1pher/discord-research-mcp:v0.5.10
 ```
 
 Deployment-specific msgvault versions, source selections, credentials, reverse proxies and backup policies are independent concerns and are not embedded in the image.
