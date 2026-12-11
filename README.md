@@ -29,7 +29,7 @@ It deliberately does **not** own a msgvault writer, archive database, reverse pr
 
 | Component | Tested baseline |
 | --- | --- |
-| Discord Research MCP release | `v0.5.10` |
+| Discord Research MCP release | `v0.5.11` |
 | Container platform | Docker Engine + Docker Compose v2 on Linux |
 | Published image | `linux/amd64` |
 | Runtime | Node.js 22 |
@@ -95,7 +95,7 @@ Archive presence never upgrades evidence to “complete history”. An archive m
 Versioned images are published to GitHub Container Registry:
 
 ```text
-ghcr.io/x1pher/discord-research-mcp:v0.5.10
+ghcr.io/x1pher/discord-research-mcp:v0.5.11
 ```
 
 The Git tag, package version, MCP server version and image tag use the same release version.
@@ -244,9 +244,9 @@ User-visible changes are summarized in [`CHANGELOG.md`](CHANGELOG.md).
 A release is accepted only when the package version, MCP server version, Git tag and GHCR tag agree and the repository verification gate passes.
 
 ```text
-package:   0.5.10
-Git tag:   v0.5.10
-image:     ghcr.io/x1pher/discord-research-mcp:v0.5.10
+package:   0.5.11
+Git tag:   v0.5.11
+image:     ghcr.io/x1pher/discord-research-mcp:v0.5.11
 ```
 
 Deployment-specific msgvault versions, source selections, credentials, reverse proxies and backup policies are independent concerns and are not embedded in the image.

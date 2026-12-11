@@ -6,16 +6,22 @@ async function cleanup(operation,ms){
  let timer;
  try{await Promise.race([operation(),new Promise(resolve=>{timer=setTimeout(resolve,ms);})]);}catch{}finally{clearTimeout(timer);}
 }
-async function wait(client,session,stopped){
- let lastReconciliation=0;
- while(!stopped.value&&session.state.active.length&&Date.now()<client.sessionExpiresAt){
-  if(Date.now()-lastReconciliation>=120000){
-   await session.reconcileSnapshots(()=>!stopped.value&&session.state.active.length>0&&Date.now()<client.sessionExpiresAt);
-   lastReconciliation=Date.now();
+async function wait(client,session,stopped,{now=Date.now,sleep=pause,onHealthy=()=>{}}={}){
+ let lastReconciliation=null,failedSweeps=0;
+ const running=()=>!stopped.value&&session.state.active.length>0&&now()<client.sessionExpiresAt;
+ while(running()){
+  if(lastReconciliation===null||now()-lastReconciliation>=120000){
+   const result=await session.reconcileSnapshots(running);
+   lastReconciliation=now();
+   if(result.complete){
+    if(result.failed>0)failedSweeps++;
+    else {failedSweeps=0;if(session.state.status==='subscribed')onHealthy();}
+    if(failedSweeps>=2&&running())throw new Error('snapshot_reconciliation_failed');
+   }
   }
-  if(stopped.value||!session.state.active.length||Date.now()>=client.sessionExpiresAt) break;
+  if(!running())break;
   session.report({});
-  for(let i=0;i<10&&!stopped.value&&session.state.active.length;i++) await pause(1000);
+  for(let i=0;i<10&&running();i++)await sleep(1000);
  }
 }
 async function run(options){
@@ -31,11 +37,11 @@ async function run(options){
    client=await connect();
    if(options.onClient)options.onClient(client);
    session=new Session(client,sources,emit,report,{forumState:options.forumState});
-   await session.start();attempts=0;
-   await (options.wait||wait)(client,session,stopped);
+   await session.start();
+   await (options.wait||wait)(client,session,stopped,{onHealthy:()=>{attempts=0;}});
   }catch(error){
    const terminal=error.suspend||/^(token_state_|selected_identity_|oauth_response_invalid)/.test(error.message||'');
-   report({status:terminal?'suspended':'degraded',selected:sources,active:[],reason:terminal?'credential_or_identity_rejected':'provider_unavailable'});
+   report({status:terminal?'suspended':'degraded',selected:sources,active:[],reason:terminal?'credential_or_identity_rejected':error.message==='snapshot_reconciliation_failed'?'snapshot_reconciliation_failed':'provider_unavailable'});
    if(terminal){suspended=true;stopped.value=true;return;}
   }finally{
    if(options.onClient)options.onClient(null);
@@ -46,4 +52,4 @@ async function run(options){
  }
  report({status:'stopped',selected:sources,active:[],reason:'stopped'});
 }
-module.exports={run};
+module.exports={run,wait};

@@ -175,15 +175,25 @@ class Session {
   async reconcileSnapshots(shouldContinue=()=>true) {
     // Discord RPC can accept subscriptions without delivering events.
     // Inspect only bounded snapshots of explicitly selected non-forum channels.
+    const result={attempted:0,succeeded:0,failed:0,complete:true};
+    const snapshotReasons=['snapshot_identity_mismatch','snapshot_reconciliation_failed'];
+    const fail=reason=>{
+      result.failed++;
+      // Do not hide independent event/identity degradation behind a snapshot error.
+      if(this.state.status==='subscribed'||snapshotReasons.includes(this.state.reason)){
+        this.report({status:'degraded',gap:true,reason});
+      }else this.report({gap:true});
+    };
     for (const selected of this.sources) {
-      if (!shouldContinue() || !this.state.active.length) break;
+      if (!shouldContinue() || !this.state.active.length) {result.complete=false;break;}
       const known=this.channels.get(selected.channel_id);
       if (!known || Number(known.type)===FORUM_TYPE) continue;
+      result.attempted++;
       try {
         const current=await this.client.getChannel(selected.channel_id);
         if (channelId(current)!==selected.channel_id ||
             (current.guild_id && String(current.guild_id)!==selected.guild_id)) {
-          this.report({status:'degraded',gap:true,reason:'snapshot_identity_mismatch'}); continue;
+          fail('snapshot_identity_mismatch'); continue;
         }
         const channel=O.normalizeChannel({...current,guild_id:selected.guild_id});
         const source=O.deriveSourceIdentity(channel,this.client.user);
@@ -202,11 +212,18 @@ class Session {
           this.report({last_observation:new Date().toISOString()});
         }
         this.snapshotVersions.set(selected.channel_id,versions);
+        result.succeeded++;
         this.report({last_interaction:new Date().toISOString()});
       } catch {
-        this.report({status:'degraded',gap:true,reason:'snapshot_reconciliation_failed'});
+        fail('snapshot_reconciliation_failed');
       }
     }
+    if(result.complete && result.failed===0 && result.succeeded===result.attempted &&
+      !this.revalidationFailures && this.state.active.length &&
+      snapshotReasons.includes(this.state.reason)){
+      this.report({status:'subscribed',reason:null});
+    }
+    return result;
   }
   drain() {return this.chain;}
   async stop() {

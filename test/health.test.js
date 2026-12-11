@@ -52,3 +52,11 @@ test('functional health cannot report green with missing or stale telemetry',()=
  assert.equal(H.functionalHealth(null,null,now).severity,'unknown');
  assert.equal(H.functionalHealth(collector,{updated_at,status:'ready',functional_severity:'ok',pending_files:0,oldest_pending_seconds:null},now+120000).severity,'unknown');
 });
+
+test('source critical severity carries a safe explicit reason',()=>{
+ const now=Date.now(),updated_at=new Date(now).toISOString(),pair={guild_id:'700',channel_id:'800'};
+ const importer={updated_at,status:'ready',functional_severity:'ok',pending_files:0};
+ const collector={updated_at,status:'degraded',reason:'snapshot_reconciliation_failed',reconciliation_enabled:true,last_interaction:new Date(now-600000).toISOString(),selected:[pair],active:[pair]};
+ const h=H.functionalHealth(collector,importer,now);
+ assert.equal(h.severity,'critical');assert.deepEqual(h.critical_reasons,['source_interaction_stale','snapshot_reconciliation_failed']);
+});

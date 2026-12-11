@@ -28,10 +28,16 @@ function functionalHealth(collector,archive,now=Date.now()){
  const unexpected=[...active].filter(key=>!expected.has(key)).length;
  let severity=archive.functional_severity;
  const raise=level=>{if(level==='critical'||(level==='warning'&&severity==='ok'))severity=level;};
- if(!expected.size||!active.size)raise('critical');
- else if(missing||unexpected)raise('warning');
- if(collector.reconciliation_enabled&&(!timestamp(collector.last_interaction)||now-Date.parse(collector.last_interaction)>300000))raise('critical');
- if(collector.status!=='subscribed'&&!missing)raise('critical');
+ const sourceWarnings=[],sourceCritical=[];
+ if(!expected.size||!active.size){raise('critical');sourceCritical.push('subscriptions_unavailable');}
+ else if(missing||unexpected){raise('warning');sourceWarnings.push('subscription_mismatch');}
+ if(collector.reconciliation_enabled&&(!timestamp(collector.last_interaction)||now-Date.parse(collector.last_interaction)>300000)){
+  raise('critical');sourceCritical.push('source_interaction_stale');
+ }
+ if(collector.status!=='subscribed'&&!missing){
+  raise('critical');
+  sourceCritical.push(['snapshot_reconciliation_failed','snapshot_identity_mismatch','provider_disconnected','provider_unavailable'].includes(collector.reason)?collector.reason:'source_degraded');
+ }
  const coverage=Array.isArray(collector.source_coverage)?collector.source_coverage:[];
  const reasonCodes=new Set(['oldest_pending','no_progress','queue_growth','import_errors']);
  const reasons=values=>Array.isArray(values)?values.filter(value=>reasonCodes.has(value)):[];
@@ -46,7 +52,7 @@ function functionalHealth(collector,archive,now=Date.now()){
   source:{last_interaction:timestamp(collector.last_interaction),last_observation:timestamp(collector.last_observation)},
   coverage:{historical_complete:false,unsupported_forums:coverage.filter(row=>row?.coverage==='unsupported_forum_children').length,
    incomplete_sources:coverage.filter(row=>row?.complete===false).length},
-  warning_reasons:reasons(archive.warning_reasons),critical_reasons:reasons(archive.critical_reasons)};
+  warning_reasons:[...reasons(archive.warning_reasons),...sourceWarnings],critical_reasons:[...reasons(archive.critical_reasons),...sourceCritical]};
 }
 function functionalHealthFiles(collectorFile,archiveFile,now=Date.now()){
  try{return functionalHealth(JSON.parse(fs.readFileSync(collectorFile,'utf8')),JSON.parse(fs.readFileSync(archiveFile,'utf8')),now);}
