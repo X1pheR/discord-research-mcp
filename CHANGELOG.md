@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.5.11 - 2026-12-11
+
+- Reconnect the authorized RPC session after two consecutive incomplete snapshot sweeps, with the existing bounded exponential reconnect backoff.
+- Clear snapshot-only degradation after a complete successful sweep without claiming historical completeness or clearing independent event failures.
+- Expose sanitized source freshness and subscription failure reason codes.
+
 ## v0.5.10 - 2026-12-10
 
 - Added content-free functional health telemetry, independent of transport and acquisition liveness.

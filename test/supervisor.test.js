@@ -56,3 +56,38 @@ test('SDD-DLE-019 bounded selected-channel reconciliation imports new/edited sna
  assert.equal(states.at(-1).last_observation!==null,true);
  await session.stop();
 });
+
+test('two failed reconciliation sweeps reconnect; healthy sweep clears retry debt',async()=>{
+ const {wait}=require('../src/supervisor');
+ let now=0,calls=0,healthy=0;
+ const stopped={value:false};
+ const results=[{complete:true,failed:1},{complete:true,failed:0},{complete:true,failed:1},{complete:true,failed:1}];
+ const session={state:{active:[1],status:'subscribed'},report(){},async reconcileSnapshots(){return results[calls++];}};
+ await assert.rejects(wait({sessionExpiresAt:10000000},session,stopped,{now:()=>now,sleep:async ms=>{now+=ms;},onHealthy:()=>{healthy++;}}),/snapshot_reconciliation_failed/);
+ assert.equal(calls,4);assert.equal(healthy,1);
+});
+test('successful full snapshot sweep repairs snapshot-only degradation, not historical coverage',async()=>{
+ const {EventEmitter}=require('node:events');
+ const {Session}=require('../src/forward');
+ const p=new EventEmitter();p.user={id:'999'};
+ p.getGuilds=async()=>[{id:'700'}];p.getChannels=async()=>[{id:'800',type:0}];p.subscribe=async()=>({unsubscribe:async()=>{}});
+ let failed=true;p.getChannel=async()=>{if(failed)throw Error('private');return{id:'800',guild_id:'700',type:0,messages:[]};};
+ const s=new Session(p,[{guild_id:'700',channel_id:'800'}],()=>{},()=>{});
+ await s.start();assert.equal((await s.reconcileSnapshots()).failed,1);assert.equal(s.state.status,'degraded');
+ failed=false;assert.equal((await s.reconcileSnapshots()).succeeded,1);assert.equal(s.state.status,'subscribed');assert.equal(s.state.gap,true);
+ s.report({status:'degraded',reason:'event_processing_failed'});
+ await s.reconcileSnapshots();assert.equal(s.state.reason,'event_processing_failed');
+ await s.stop();
+});
+
+test('cancelled reconciliation does not create reconnect debt',async()=>{
+ const {wait}=require('../src/supervisor');
+ let now=0,calls=0;
+ const stopped={value:false};
+ const session={state:{active:[1],status:'subscribed'},report(){},async reconcileSnapshots(){
+  calls++;if(calls===3)stopped.value=true;
+  return {complete:false,failed:1};
+ }};
+ await wait({sessionExpiresAt:10000000},session,stopped,{now:()=>now,sleep:async ms=>{now+=ms;}});
+ assert.equal(calls,3);
+});
