@@ -29,7 +29,7 @@ It deliberately does **not** own a msgvault writer, archive database, reverse pr
 
 | Component | Tested baseline |
 | --- | --- |
-| Discord Research MCP release | `v0.5.11` |
+| Discord Research MCP release | `v0.5.12` |
 | Container platform | Docker Engine + Docker Compose v2 on Linux |
 | Published image | `linux/amd64` |
 | Runtime | Node.js 22 |
@@ -38,6 +38,9 @@ It deliberately does **not** own a msgvault writer, archive database, reverse pr
 | MCP transport | Streamable HTTP on `/mcp`; health on `/healthz` |
 
 Other combinations may work, but they are not claimed as tested by this release.
+
+The pinned `discord-rpc@4.0.1` IPC decoder has an upstream cross-connection partial-frame defect ([discordjs/RPC#192](https://github.com/discordjs/RPC/issues/192)). The image build applies an exact-source-checked temporary compatibility patch that isolates and bounds per-socket frame buffering. Normal npm install and test hooks apply the same patch. If installing with `npm ci --ignore-scripts` for direct local CLI use, explicitly run `npm run prepare:rpc-ipc` first. Unknown dependency source is rejected rather than silently modified. Remove this patch only after validating an upstream replacement against the interrupted/reconnect regression. No provider or OAuth authority is changed.
+
 
 ## Architecture
 
@@ -95,7 +98,7 @@ Archive presence never upgrades evidence to “complete history”. An archive m
 Versioned images are published to GitHub Container Registry:
 
 ```text
-ghcr.io/x1pher/discord-research-mcp:v0.5.11
+ghcr.io/x1pher/discord-research-mcp:v0.5.12
 ```
 
 The Git tag, package version, MCP server version and image tag use the same release version.
@@ -244,9 +247,9 @@ User-visible changes are summarized in [`CHANGELOG.md`](CHANGELOG.md).
 A release is accepted only when the package version, MCP server version, Git tag and GHCR tag agree and the repository verification gate passes.
 
 ```text
-package:   0.5.11
-Git tag:   v0.5.11
-image:     ghcr.io/x1pher/discord-research-mcp:v0.5.11
+package:   0.5.12
+Git tag:   v0.5.12
+image:     ghcr.io/x1pher/discord-research-mcp:v0.5.12
 ```
 
 Deployment-specific msgvault versions, source selections, credentials, reverse proxies and backup policies are independent concerns and are not embedded in the image.

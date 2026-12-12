@@ -1,5 +1,11 @@
 # Changelog
 
+
+## v0.5.12 - 2026-12-12
+
+- Fix reconnect poisoning when a local IPC connection closes with an incomplete frame. Apply a temporary exact-source-checked correction to the pinned discord-rpc dependency; isolate per-socket state, bound frame length, process fragmented and coalesced frames, and discard partial buffers on close.
+- Real synthetic Unix-socket regression verifies a new client handshake after an interrupted READY frame. Track upstream [discordjs/RPC#192](https://github.com/discordjs/RPC/issues/192). Provider selection, OAuth lifecycle, read-only command scope, archive/import and retention behavior remain unchanged.
+
 ## v0.5.11 - 2026-12-11
 
 - Reconnect the authorized RPC session after two consecutive incomplete snapshot sweeps, with the existing bounded exponential reconnect backoff.

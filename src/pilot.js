@@ -2,6 +2,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+require('./rpc-ipc-compat').assertPatched();
 const RPC = require('discord-rpc');
 const Observations = require('./observations');
 const {TokenState} = require('./token-state');
