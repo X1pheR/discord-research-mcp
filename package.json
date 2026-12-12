@@ -1,6 +1,6 @@
 {
   "name": "discord-research-mcp",
-  "version": "0.5.11",
+  "version": "0.5.12",
   "description": "Read-only Discord research through authorized local RPC plus a provenance-aware local archive facade.",
   "license": "MIT",
   "type": "commonjs",
@@ -21,6 +21,9 @@
   },
   "scripts": {
     "test": "node --test test/*.test.js",
-    "verify": "./scripts/verify.sh"
+    "verify": "./scripts/verify.sh",
+    "prepare:rpc-ipc": "node src/rpc-ipc-compat.js",
+    "postinstall": "npm run prepare:rpc-ipc",
+    "pretest": "npm run prepare:rpc-ipc"
   }
 }
